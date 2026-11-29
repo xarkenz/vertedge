@@ -13,7 +13,6 @@
     to { transform: translateX(0); }
 }
 
-
 .apper-anchor {
     position: absolute;
     left: 0;
@@ -22,7 +21,6 @@
     height: 100%;
     background: none;
 }
-
 
 .apper {
     position: absolute;
@@ -35,16 +33,15 @@
     font-family: 'Nunito', sans-serif;
     font-size: 14px;
     contain: content;
-}
 
-.apper canvas {
-    position: absolute;
-    width: 100%;
-    height: 100%;
-    animation: 1s apper-fade-in;
-    touch-action: none;
+    > canvas {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        animation: 1s apper-fade-in;
+        touch-action: none;
+    }
 }
-
 
 .apper-title {
     position: absolute;
@@ -66,18 +63,17 @@
     caret-color: #ddd;
     transition: border-bottom-color 0.125s;
     animation: 0.5s apper-enter-from-top;
-}
 
-.apper-title:hover {
-    border-bottom-color: #fff2;
-}
+    &:hover {
+        border-bottom-color: #fff2;
+    }
 
-.apper-title:focus {
-    border: none;
-    outline: none;
-    border-bottom: 2px solid #b762f0cc;
+    &:focus {
+        border: none;
+        outline: none;
+        border-bottom: 2px solid #b762f0cc;
+    }
 }
-
 
 .apper-message {
     position: absolute;
@@ -95,22 +91,21 @@
     color: #ccc;
     font-size: 16px;
     transition: transform 0.5s, opacity 0.25s;
-}
 
-.apper-message.apper-error {
-    outline-color: #e84b33cc;
-}
+    &.apper-error {
+        outline-color: #e84b33cc;
+    }
 
-.apper-message.apper-shown {
-    transform: translate(-50%, -48px);
-    opacity: 1;
+    &.apper-shown {
+        transform: translate(-50%, -48px);
+        opacity: 1;
 
-    @starting-style {
-        transform: translate(-50%, 0);
-        opacity: 0;
+        @starting-style {
+            transform: translate(-50%, 0);
+            opacity: 0;
+        }
     }
 }
-
 
 .apper-toolbar {
     position: absolute;
@@ -131,10 +126,10 @@
     animation: 0.5s apper-enter-from-left;
     user-select: none;
     -webkit-user-drag: none;
-}
 
-.apper-toolbar.apper-shown {
-    transform: translateX(0px);
+    &.apper-shown {
+        transform: translateX(0px);
+    }
 }
 
 .apper-toolbutton, .apper-toolbar-toggler {
@@ -150,13 +145,21 @@
     flex: 0 0;
     cursor: pointer;
     transition: background-color 0.25s, border-color 0.25s;
-}
 
-.apper-toolbutton img, .apper-toolbar-toggler img {
-    position: relative;
-    left: -2px;
-    top: -2px;
-    pointer-events: none;
+    &:hover {
+        background: #fff2;
+    }
+
+    &:active {
+        background: #fff4;
+    }
+
+    img {
+        position: relative;
+        left: -2px;
+        top: -2px;
+        pointer-events: none;
+    }
 }
 
 .apper-toolbar-toggler {
@@ -167,23 +170,15 @@
     animation: 0.5s apper-fade-in;
     user-select: none;
     -webkit-user-drag: none;
-}
 
-.apper-toolbar-toggler img {
-    transform: rotate(0deg);
-    transition: transform 0.5s;
+    img {
+        transform: rotate(0deg);
+        transition: transform 0.5s;
+    }
 }
 
 .apper-toolbar.apper-shown ~ .apper-toolbar-toggler img {
     transform: rotate(180deg);
-}
-
-.apper-toolbutton:hover, .apper-toolbar-toggler:hover {
-    background: #fff2;
-}
-
-.apper-toolbutton:active, .apper-toolbar-toggler:active {
-    background: #fff4;
 }
 
 .apper-button-selected {
@@ -213,27 +208,26 @@
     opacity: 0;
     transition: 0.25s width, 0.25s opacity;
     pointer-events: none;
-}
 
-.apper-toolbutton-tip span {
-    position: absolute;
-    right: 10px;
-    color: #777;
-    opacity: 0;
-    transition: 0.25s opacity;
+    > span {
+        position: absolute;
+        right: 10px;
+        color: #777;
+        opacity: 0;
+        transition: 0.25s opacity;
+    }
 }
 
 .apper-toolbutton:hover .apper-toolbutton-tip {
     width: 120px;
     opacity: 1;
     transition-delay: 0.5s;
-}
 
-.apper-toolbutton:hover .apper-toolbutton-tip span {
-    opacity: 1;
-    transition-delay: 0.75s;
+    > span {
+        opacity: 1;
+        transition-delay: 0.75s;
+    }
 }
-
 
 .apper-panel {
     position: absolute;
@@ -249,12 +243,23 @@
     font-size: 14px;
     transition: transform 0.5s, opacity 0.25s;
     pointer-events: none;
-}
 
-.apper-panel.apper-shown {
-    transform: translateX(-300px);
-    opacity: 1;
-    pointer-events: initial;
+    &.apper-shown {
+        transform: translateX(-300px);
+        opacity: 1;
+        pointer-events: initial;
+    }
+
+    > div {
+        position: absolute;
+        left: 0;
+        top: 34px;
+        width: calc(100% - 20px);
+        height: calc(100% - 44px);
+        box-sizing: content-box;
+        padding: 0 10px;
+        overflow: hidden auto;
+    }
 }
 
 .apper-panel-title {
@@ -265,18 +270,6 @@
     height: 24px;
     font-size: 16px;
 }
-
-.apper-panel > div {
-    position: absolute;
-    left: 0;
-    top: 34px;
-    width: calc(100% - 20px);
-    height: calc(100% - 44px);
-    box-sizing: content-box;
-    padding: 0 10px;
-    overflow: hidden auto;
-}
-
 
 .apper-modal {
     position: absolute;
@@ -295,12 +288,42 @@
     font-size: 14px;
     transition: transform 0.25s, opacity 0.25s;
     pointer-events: none;
-}
 
-.apper-modal.apper-shown {
-    transform: translate(-50%, -50%);
-    opacity: 1;
-    pointer-events: initial;
+    &.apper-shown {
+        transform: translate(-50%, -50%);
+        opacity: 1;
+        pointer-events: initial;
+    }
+
+    > .apper-close-button {
+        position: absolute;
+        right: 6px;
+        top: 6px;
+        width: 14px;
+        height: 14px;
+        box-sizing: content-box;
+        padding: 10px;
+        opacity: 0.5;
+        cursor: pointer;
+        transition: opacity 0.25s;
+        user-select: none;
+        -webkit-user-drag: none;
+
+        &:hover {
+            opacity: 1;
+        }
+    }
+
+    > div {
+        position: absolute;
+        left: 0;
+        top: 40px;
+        width: calc(100% - 32px);
+        height: calc(100% - 56px);
+        box-sizing: content-box;
+        padding: 0 16px;
+        overflow: hidden auto;
+    }
 }
 
 .apper-modal-title {
@@ -313,37 +336,6 @@
     font-weight: bold;
 }
 
-.apper-modal > .apper-close-button {
-    position: absolute;
-    right: 6px;
-    top: 6px;
-    width: 14px;
-    height: 14px;
-    box-sizing: content-box;
-    padding: 10px;
-    opacity: 0.5;
-    cursor: pointer;
-    transition: opacity 0.25s;
-    user-select: none;
-    -webkit-user-drag: none;
-}
-
-.apper-modal > .apper-close-button:hover {
-    opacity: 1;
-}
-
-.apper-modal > div {
-    position: absolute;
-    left: 0;
-    top: 40px;
-    width: calc(100% - 32px);
-    height: calc(100% - 56px);
-    box-sizing: content-box;
-    padding: 0 16px;
-    overflow: hidden auto;
-}
-
-
 .apper-separator {
     display: block;
     position: relative;
@@ -353,29 +345,27 @@
     background: #fff2;
 }
 
-
 .apper-paragraph {
     font-size: 14px;
-}
 
-.apper-paragraph a:link, .apper-paragraph a:visited {
-    color: #39a0fa;
-    transition: color 0.25s;
-}
+    a:link, a:visited {
+        color: #39a0fa;
+        transition: color 0.25s;
 
-.apper-paragraph a:link:hover, .apper-paragraph a:visited:hover {
-    color: #43bdff;
-}
+        &:hover {
+            color: #43bdff;
+        }
+    }
 
-.apper-paragraph kbd {
-    padding: 2px;
-    border: none;
-    border-radius: 3px;
-    background: #ccc2;
-    font-family: 'Cousine', monospace;
-    font-size: inherit;
+    kbd {
+        padding: 2px;
+        border: none;
+        border-radius: 3px;
+        background: #ccc2;
+        font-family: 'Cousine', monospace;
+        font-size: inherit;
+    }
 }
-
 
 .apper-button {
     display: flex;
@@ -401,16 +391,15 @@
     transition: background-color 0.25s;
     user-select: none;
     -webkit-user-select: none;
-}
 
-.apper-button:hover {
-    background: #ccc3;
-}
+    &:hover {
+        background: #ccc3;
+    }
 
-.apper-button:active {
-    background: #ccc5;
+    &:active {
+        background: #ccc5;
+    }
 }
-
 
 .apper-checkbox {
     display: block;
@@ -419,136 +408,134 @@
     margin: 8px 0;
     padding-left: 26px;
     font-size: 14px;
-}
 
-.apper-checkbox > input {
-    position: absolute;
-    width: 0;
-    height: 0;
-    box-sizing: border-box;
-    opacity: 0;
-}
+    > input {
+        position: absolute;
+        width: 0;
+        height: 0;
+        box-sizing: border-box;
+        opacity: 0;
+    }
 
-.apper-checkbox > div {
-    position: absolute;
-    left: 1px;
-    top: 2px;
-    height: 16px;
-    width: 16px;
-    border-radius: 4px;
-    background: #fff2;
-    cursor: pointer;
-    transition: background-color 0.25s;
-    user-select: none;
-    -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
-}
+    > div {
+        position: absolute;
+        left: 1px;
+        top: 2px;
+        height: 16px;
+        width: 16px;
+        border-radius: 4px;
+        background: #fff2;
+        cursor: pointer;
+        transition: background-color 0.25s;
+        user-select: none;
+        -webkit-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
 
-.apper-checkbox > div img {
-    opacity: 0;
-    transition: opacity 0.125s;
-}
+        img {
+            opacity: 0;
+            transition: opacity 0.125s;
+        }
+    }
 
-.apper-checkbox:hover > input:not(:checked):not(:disabled) ~ div {
-    background: #fff3;
-}
+    &:hover > input:not(:checked):not(:disabled) ~ div {
+        background: #fff3;
+    }
 
-.apper-checkbox > input:checked ~ div {
-    background: #b762f0cc;
-    transition: none;
-}
+    > input:checked ~ div {
+        background: #b762f0cc;
+        transition: none;
 
-.apper-checkbox > input:checked ~ div img {
-    opacity: 1;
-    transition: none;
-}
+        img {
+            opacity: 1;
+            transition: none;
+        }
+    }
 
-.apper-checkbox > input:disabled ~ * {
-    opacity: 0.5;
-    cursor: not-allowed;
+    > input:disabled ~ * {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
 }
-
 
 .apper-hspread {
     display: block;
     position: relative;
     margin: 8px 0;
     padding-left: 26px;
-}
 
-.apper-hspread > span {
-    display: inline-block;
-    height: 28px;
-    line-height: 24px;
-}
+    > span {
+        display: inline-block;
+        height: 28px;
+        line-height: 24px;
+    }
 
-.apper-hspread > img {
-    position: absolute;
-    left: 0;
-    top: 3px;
-}
+    > img {
+        position: absolute;
+        left: 0;
+        top: 3px;
+    }
 
-.apper-hspread > div {
-    position: relative;
-    display: flex;
-    width: 100%;
-    height: auto;
-    background: transparent;
-    font-size: 14px;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 8px;
-}
+    > div {
+        position: relative;
+        display: flex;
+        width: 100%;
+        height: auto;
+        background: transparent;
+        font-size: 14px;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 8px;
+    }
 
-.apper-hspread label {
-    position: relative;
-    width: 32px;
-    height: 32px;
-}
+    label {
+        position: relative;
+        width: 32px;
+        height: 32px;
 
-.apper-hspread label > input {
-    position: absolute;
-    opacity: 0;
-    width: 0;
-    height: 0;
-}
+        > input {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
 
-.apper-hspread label > span {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 32px;
-    height: 32px;
-    background: transparent;
-    border-radius: 50%;
-    border: 2px solid transparent;
-    box-sizing: border-box;
-    flex: 0 0;
-    cursor: pointer;
-    transition: background-color 0.25s, border-color 0.25s;
-}
+            &:checked ~ span {
+                border-color: #ccc;
+            }
+        }
 
-.apper-hspread label > span:hover {
-    background: #fff2;
-}
+        > span {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 32px;
+            height: 32px;
+            background: transparent;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            box-sizing: border-box;
+            flex: 0 0;
+            cursor: pointer;
+            transition: background-color 0.25s, border-color 0.25s;
 
-.apper-hspread label > span:active {
-    background: #fff4;
-}
+            &:hover {
+                background: #fff2;
+            }
 
-.apper-hspread label > input:checked ~ span {
-    border-color: #ccc;
-}
+            &:active {
+                background: #fff4;
+            }
 
-.apper-hspread label > span * {
-    position: relative;
-    left: -2px;
-    top: -2px;
+            * {
+                position: relative;
+                left: -2px;
+                top: -2px;
+            }
+        }
+    }
 }
-
 
 .apper-text-editor {
     position: relative;
@@ -566,64 +553,62 @@
     resize: none;
     overflow-y: hidden;
     transition: outline-color 0.5s;
-}
 
-.apper-text-editor::placeholder {
-    color: #999;
-}
+    &::placeholder {
+        color: #999;
+    }
 
-.apper-text-editor:focus {
-    outline-color: #b762f077;
-}
+    &:focus {
+        outline-color: #b762f077;
+    }
 
-.apper-text-editor.apper-invalid, .apper-text-editor:focus.apper-invalid {
-    outline-color: #e84b33cc;
+    &.apper-invalid, &:focus.apper-invalid {
+        outline-color: #e84b33cc;
+    }
 }
-
 
 .apper-button-list {
     position: relative;
     width: 100%;
     font-size: 14px;
-}
 
-.apper-button-list > div {
-    position: relative;
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    gap: 0;
-    margin: 8px 0;
-}
+    > div {
+        position: relative;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        gap: 0;
+        margin: 8px 0;
 
-.apper-button-list > div > button {
-    padding: 8px;
-    border: none;
-    border-radius: 0;
-    background: #ccc1;
-    color: #ccc;
-    text-align: left;
-    font-size: 14px;
-    font-family: inherit;
-    cursor: pointer;
-    transition: background-color 0.25s;
-    user-select: none;
-    -webkit-user-select: none;
-}
+        > button {
+            padding: 8px;
+            border: none;
+            border-radius: 0;
+            background: #ccc1;
+            color: #ccc;
+            text-align: left;
+            font-size: 14px;
+            font-family: inherit;
+            cursor: pointer;
+            transition: background-color 0.25s;
+            user-select: none;
+            -webkit-user-select: none;
 
-.apper-button-list > div > button:first-child {
-    border-radius: 8px 8px 0 0;
-}
+            &:first-child {
+                border-radius: 8px 8px 0 0;
+            }
 
-.apper-button-list > div > button:last-child {
-    border-radius: 0 0 8px 8px;
-}
+            &:last-child {
+                border-radius: 0 0 8px 8px;
+            }
 
-.apper-button-list > div > button:hover {
-    background: #ccc3;
+            &:hover {
+                background: #ccc3;
+            }
+        }
+    }
 }
-
 
 .apper-number-input {
     display: block;
@@ -632,31 +617,30 @@
     margin: 8px 0;
     padding-left: 26px;
     font-size: 14px;
-}
 
-.apper-number-input > input {
-    position: relative;
-    width: 64px;
-    box-sizing: border-box;
-    margin-left: 8px;
-    border: none;
-    outline: 2px solid transparent;
-    padding: 6px;
-    border-radius: 6px;
-    background: #222c;
-    color: #ccc;
-    font-family: 'Cousine', monospace;
-    font-size: 13px;
-    line-height: 20px;
-    transition: outline-color 0.5s;
-}
+    > input {
+        position: relative;
+        width: 64px;
+        box-sizing: border-box;
+        margin-left: 8px;
+        border: none;
+        outline: 2px solid transparent;
+        padding: 6px;
+        border-radius: 6px;
+        background: #222c;
+        color: #ccc;
+        font-family: 'Cousine', monospace;
+        font-size: 13px;
+        line-height: 20px;
+        transition: outline-color 0.5s;
+    }
 
-.apper-number-input > img {
-    position: absolute;
-    left: 0;
-    top: 6px;
+    > img {
+        position: absolute;
+        left: 0;
+        top: 6px;
+    }
 }
-
 
 .apper-file-input {
     display: block;
@@ -674,27 +658,26 @@
     font-size: 14px;
     cursor: pointer;
     transition: background-color 0.25s;
-}
 
-.apper-file-input > input {
-    display: none;
-}
+    &:hover {
+        background: #ccc3;
+    }
 
-.apper-file-input > span {
-    display: flex;
-    position: relative;
-    box-sizing: border-box;
-    border-radius: 6px;
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-}
+    > input {
+        display: none;
+    }
 
-.apper-file-input:hover {
-    background: #ccc3;
+    > span {
+        display: flex;
+        position: relative;
+        box-sizing: border-box;
+        border-radius: 6px;
+        flex-direction: row;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
 }
-
 
 .apper-canvas-image {
     display: block;
@@ -703,21 +686,21 @@
     height: auto;
     margin: 8px 0;
     font-size: 14px;
-}
 
-.apper-canvas-image > span {
-    display: block;
-    text-align: center;
-}
+    > span {
+        display: block;
+        text-align: center;
+    }
 
-.apper-canvas-image canvas {
-    display: block;
-    position: relative;
-    width: auto;
-    height: auto;
-    max-width: 100%;
-    max-height: 400px;
-    box-sizing: border-box;
-    border: 2px solid #fff2;
-    margin: 8px auto;
+    > canvas {
+        display: block;
+        position: relative;
+        width: auto;
+        height: auto;
+        max-width: 100%;
+        max-height: 400px;
+        box-sizing: border-box;
+        border: 2px solid #fff2;
+        margin: 8px auto;
+    }
 }
