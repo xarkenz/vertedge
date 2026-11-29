@@ -709,7 +709,7 @@ export class Vertedge {
         if (gridEnabled || axesVisible) {
             let xStep = this.grid_gridStepX.value;
             let yStep = this.grid_gridStepY.value;
-            let topLeft = this.app.locate(new Vector2(0, 0))
+            let topLeft = this.app.locate(new Vector2(0, 0));
             let bottomRight = this.app.locate(new Vector2(this.app.width, this.app.height));
             let startX = this.app.transformX(Math.floor(topLeft.x / xStep) * xStep);
             let startY = this.app.transformY(Math.floor(topLeft.y / yStep) * yStep);
@@ -763,6 +763,7 @@ export class Vertedge {
         if (this.dragState) {
             this.app.ctx.fillStyle = this.color;
             this.app.ctx.strokeStyle = this.color;
+            this.app.ctx.globalAlpha = 0.7;
             this.app.ctx.lineWidth = 2;
 
             for (let { element } of this.dragState.elements) {
@@ -771,7 +772,6 @@ export class Vertedge {
                     let pos = this.app.transform(element);
                     this.app.ctx.beginPath();
                     this.app.ctx.ellipse(pos.x, pos.y, 5, 5, 0, 0, 2 * Math.PI);
-                    this.app.ctx.globalAlpha = 0.7;
                     this.app.ctx.fill();
                 }
                 else if (element instanceof Edge && this.dragState.elements.length === 1) {
@@ -779,8 +779,7 @@ export class Vertedge {
                     // original shape.
                     this.app.ctx.beginPath();
                     element.path(this.app.ctx, this.app.view);
-                    this.app.ctx.globalAlpha = 0.5;
-                    this.app.ctx.setLineDash([2, 4]);
+                    this.app.ctx.setLineDash([5, 5]);
                     this.app.ctx.stroke();
 
                     if (element.cp) {
@@ -880,7 +879,6 @@ export class Vertedge {
             }
             // Draw edge preview, if applicable
             if (this.dragState?.drawFromVertex) {
-                this.app.ctx.setLineDash([5, 5]);
                 this.app.ctx.beginPath();
                 let start = this.app.transform(this.dragState.drawFromVertex);
                 if (drawingLoop) {
@@ -892,6 +890,7 @@ export class Vertedge {
                     this.app.ctx.moveTo(start.x, start.y);
                     this.app.ctx.lineTo(pos.x, pos.y);
                 }
+                this.app.ctx.setLineDash([5, 5]);
                 this.app.ctx.stroke();
             }
         }

@@ -172,6 +172,7 @@ export class GraphicalEditor {
         this.#canvas.addEventListener("pointermove", this.#handlePointerMove.bind(this), { passive: true });
         this.#canvas.addEventListener("pointerup", this.#handlePointerUp.bind(this), { passive: true });
         this.#canvas.addEventListener("pointercancel", this.#handlePointerCancel.bind(this), { passive: true });
+        this.#canvas.addEventListener("pointerenter", this.#handlePointerEnter.bind(this), { passive: true });
         this.#canvas.addEventListener("pointerleave", this.#handlePointerLeave.bind(this), { passive: true });
         this.#canvas.addEventListener("contextmenu", this.#handleContextMenu.bind(this), { passive: false });
         this.#canvas.addEventListener("wheel", this.#handleWheel.bind(this), { passive: false });
@@ -583,6 +584,10 @@ export class GraphicalEditor {
         // FIXME: This should actually cancel the current gesture and reset.
         this.#activePointers.delete(event.pointerId);
         this.#updateGesture();
+    }
+
+    #handlePointerEnter(event: PointerEvent): void {
+        this.#updateModifiers(event);
     }
 
     #handlePointerLeave(event: PointerEvent): void {
