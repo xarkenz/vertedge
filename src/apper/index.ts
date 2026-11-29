@@ -1,4 +1,6 @@
 import "./assets/styles/style.css";
+import "@fontsource/nunito/500.css";
+import "@fontsource/cousine";
 
 import icon_closeButton from "./assets/icons/close-button.svg";
 import icon_toolbarToggler from "./assets/icons/toolbar-toggler.svg";

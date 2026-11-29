@@ -5,7 +5,7 @@ declare global {
 }
 
 window.addEventListener("load", () => {
-    let element = document.getElementById("vertedge-application-container");
+    let element = document.getElementById("vertedge");
     if (!element) {
         throw new Error("Vertedge could not find element to bind to!");
     }
