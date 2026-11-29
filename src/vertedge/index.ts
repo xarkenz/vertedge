@@ -439,6 +439,8 @@ export class Vertedge {
     }
 
     redraw(): void {
+        this.app.hasUnsavedChanges = this.vertices.length > 0 || this.edges.length > 0;
+
         let element = this.app.tool === Tools.MOVE || this.app.tool === Tools.CAPTURE ? null : this.elementAtCursor();
         this.color = this.app.tool === Tools.DRAW ? Color.GREEN_DARK
             : this.app.tool === Tools.ERASE ? Color.RED
