@@ -1,5 +1,28 @@
 import icon_checkboxCheck from "./assets/icons/checkbox-check.svg";
 
+
+export class Separator {
+    #element: HTMLElement;
+
+    get element(): HTMLElement { return this.#element; }
+
+    constructor() {
+        this.#element = document.createElement("div");
+        this.#element.classList.add("apper-separator");
+    }
+
+    show(): this {
+        this.#element.style.display = "";
+        return this;
+    }
+
+    hide(): this {
+        this.#element.style.display = "none";
+        return this;
+    }
+}
+
+
 export class Paragraph {
     #element: HTMLElement;
 
@@ -9,7 +32,7 @@ export class Paragraph {
 
     constructor(content = "") {
         this.#element = document.createElement("p");
-        this.#element.className = "apper-paragraph";
+        this.#element.classList.add("apper-paragraph");
         this.#element.innerHTML = content;
     }
 
@@ -24,6 +47,19 @@ export class Paragraph {
     }
 }
 
+
+export interface ButtonDescriptor {
+    label: string;
+    labelIcon?: string;
+    url?: string;
+    filename?: string;
+
+    show?: boolean;
+
+    onClick?: (event: PointerEvent) => void;
+}
+
+// TODO: Split off DownloadButton?
 export class Button {
     #element: HTMLAnchorElement;
 
@@ -38,19 +74,30 @@ export class Button {
     get filename(): string { return this.#element.download; }
     set filename(content: string) { this.#element.download = content; }
 
-    constructor(label: string, url: string | undefined = undefined, filename: string | undefined = undefined) {
+    constructor(descriptor: ButtonDescriptor) {
         this.#element = document.createElement("a");
-        this.#element.className = "apper-button";
-        if (url !== undefined) {
-            this.#element.href = url;
+        this.#element.classList.add("apper-button");
+        if (descriptor.url) {
+            this.#element.href = descriptor.url;
         }
-        if (filename !== undefined) {
-            this.#element.download = filename;
+        if (descriptor.filename) {
+            this.#element.download = descriptor.filename;
         }
-        this.#element.innerHTML = label;
+        // FIXME: get rid of this nonsense
+        this.#element.innerHTML = descriptor.labelIcon
+            ? `<img src="${descriptor.labelIcon}"> ${descriptor.label}`
+            : descriptor.label;
         this.#element.addEventListener("click", (event) => {
             this.clickCallback?.(event);
         }, { passive: true });
+
+        this.clickCallback = descriptor.onClick;
+
+        if (descriptor.show ?? true) {
+            this.show();
+        } else {
+            this.hide();
+        }
     }
 
     onClick(callback: (event: PointerEvent) => void): this {
@@ -69,6 +116,18 @@ export class Button {
     }
 }
 
+
+export interface CheckboxDescriptor {
+    name: string;
+    label: string;
+    checked: boolean;
+
+    show?: boolean;
+    enable?: boolean;
+
+    onChange?: (value: boolean, event: Event) => void;
+}
+
 export class Checkbox {
     #element: HTMLElement;
     #label: HTMLElement;
@@ -83,28 +142,33 @@ export class Checkbox {
     get checked(): boolean { return this.#input.checked; }
     set checked(value: boolean) { this.#input.checked = value; }
 
-    constructor(name: string, label: string, init: boolean = false) {
+    constructor(descriptor: CheckboxDescriptor) {
         this.#element = document.createElement("label");
-        this.#element.className = "apper-checkbox";
+        this.#element.classList.add("apper-checkbox");
         this.#element.addEventListener("change", (event) => {
             this.changeCallback?.(this.checked, event);
         }, { passive: true });
 
-        this.#input = document.createElement("input");
+        this.#input = this.#element.appendChild(document.createElement("input"));
         this.#input.type = "checkbox";
-        this.#input.name = name;
-        this.#input.checked = init;
-        this.#element.appendChild(this.#input);
+        this.#input.name = descriptor.name;
+        this.#input.checked = descriptor.checked;
 
-        this.#label = document.createElement("span");
-        this.#label.textContent = label;
-        this.#element.appendChild(this.#label);
+        this.#label = this.#element.appendChild(document.createElement("span"));
+        this.#label.textContent = descriptor.label;
 
-        let box = document.createElement("div");
-        let check = document.createElement("img");
+        let box = this.#element.appendChild(document.createElement("div"));
+        let check = box.appendChild(document.createElement("img"));
         check.src = icon_checkboxCheck;
-        box.appendChild(check);
-        this.#element.appendChild(box);
+
+        this.changeCallback = descriptor.onChange;
+
+        if (descriptor.show ?? true) {
+            this.show();
+        } else {
+            this.hide();
+        }
+        this.#input.disabled = !(descriptor.enable ?? true);
     }
 
     onChange(callback: (value: boolean, event: Event) => void): this {
@@ -138,6 +202,20 @@ export class Checkbox {
     }
 }
 
+
+export interface HSpreadDescriptor {
+    name: string;
+    label: string;
+    labelIcon?: string;
+    optionIcons: string[];
+    value?: number;
+
+    show?: boolean;
+
+    onChange?: (value: number, event: Event) => void;
+}
+
+// TODO: This implementation is really goofy
 export class HSpread {
     #element: HTMLElement;
     #name: string;
@@ -160,48 +238,49 @@ export class HSpread {
         this.#value = value;
     }
 
-    constructor(name: string, label: string, icons: string[], labelIcon: string | undefined = undefined, init: number | undefined = undefined) {
-        this.#name = name;
-        this.#value = init;
+    constructor(descriptor: HSpreadDescriptor) {
+        this.#name = descriptor.name;
+        this.#value = descriptor.value;
 
         this.#element = document.createElement("div");
-        this.#element.className = "apper-hspread";
+        this.#element.classList.add("apper-hspread");
 
-        this.#label = document.createElement("span");
-        this.#label.textContent = label;
-        this.#element.appendChild(this.#label);
+        this.#label = this.#element.appendChild(document.createElement("span"));
+        this.#label.textContent = descriptor.label;
 
-        if (typeof labelIcon === "string") {
-            let icon = document.createElement("img");
-            icon.src = labelIcon;
-            this.#element.appendChild(icon);
+        if (descriptor.labelIcon) {
+            let icon = this.#element.appendChild(document.createElement("img"));
+            icon.src = descriptor.labelIcon;
         }
 
-        let spread = document.createElement("div");
-        this.#element.appendChild(spread);
+        let spread = this.#element.appendChild(document.createElement("div"));
 
-        icons.forEach((iconSrc, value) => {
-            let container = document.createElement("label");
-            spread.appendChild(container);
+        descriptor.optionIcons.forEach((iconSrc, value) => {
+            let container = spread.appendChild(document.createElement("label"));
 
-            let input = document.createElement("input");
+            let input = container.appendChild(document.createElement("input"));
             input.type = "radio";
-            input.name = name;
+            input.name = this.#name;
             input.value = value.toString();
-            input.checked = value === init;
+            input.checked = value === this.#value;
             input.addEventListener("change", (event) => {
                 this.#value = value;
                 this.changeCallback?.(value, event);
             }, { passive: true });
-            container.appendChild(input);
 
-            let button = document.createElement("span");
-            container.appendChild(button);
+            let button = container.appendChild(document.createElement("span"));
 
-            let icon = document.createElement("img");
+            let icon = button.appendChild(document.createElement("img"));
             icon.src = iconSrc;
-            button.appendChild(icon);
         });
+
+        this.changeCallback = descriptor.onChange;
+
+        if (descriptor.show ?? true) {
+            this.show();
+        } else {
+            this.hide();
+        }
     }
 
     onChange(callback: (value: number, event: Event) => void): this {
@@ -220,6 +299,17 @@ export class HSpread {
     }
 }
 
+
+export interface TextEditorDescriptor {
+    name: string;
+    placeholder?: string;
+    text?: string;
+
+    show?: boolean;
+
+    onChange?: (text: string, event: Event) => void;
+}
+
 export class TextEditor {
     #element: HTMLTextAreaElement;
 
@@ -235,18 +325,26 @@ export class TextEditor {
     set valid(value: boolean) { this.#element.classList.toggle("apper-invalid", !value); }
     get editing(): boolean { return document.activeElement === this.#element; }
 
-    constructor(name: string, placeholder: string = "", init: string = "") {
+    constructor(descriptor: TextEditorDescriptor) {
         this.#element = document.createElement("textarea");
-        this.#element.className = "apper-text-editor";
-        this.#element.name = name;
-        this.#element.placeholder = placeholder;
-        this.#element.value = init;
+        this.#element.classList.add("apper-text-editor");
+        this.#element.name = descriptor.name;
+        this.#element.placeholder = descriptor.placeholder ?? "";
+        this.#element.value = descriptor.text ?? "";
         this.#element.spellcheck = false;
         this.#element.autocomplete = "off";
         this.#element.addEventListener("input", (event) => {
             this.changeCallback?.(this.text, event);
             this.#update();
         }, { passive: true });
+
+        this.changeCallback = descriptor.onChange;
+
+        if (descriptor.show ?? true) {
+            this.show();
+        } else {
+            this.hide();
+        }
 
         this.#update();
     }
@@ -274,6 +372,18 @@ export class TextEditor {
     }
 }
 
+export interface ButtonListDescriptor {
+    label: string;
+    buttons: {
+        label: string,
+        value: string,
+    }[];
+
+    show?: boolean;
+
+    onClick?: (value: string, event: PointerEvent) => void;
+}
+
 export class ButtonList {
     #element: HTMLElement;
     #label: HTMLElement;
@@ -285,27 +395,31 @@ export class ButtonList {
     get label(): string { return this.#label.textContent; }
     set label(text: string) { this.#label.textContent = text; }
 
-    constructor(label: string, buttons: { label: string, value: string }[]) {
+    constructor(descriptor: ButtonListDescriptor) {
         this.#element = document.createElement("div");
-        this.#element.className = "apper-button-list";
+        this.#element.classList.add("apper-button-list");
 
-        this.#label = document.createElement("span");
-        this.#label.textContent = label;
-        this.#element.appendChild(this.#label);
+        this.#label = this.#element.appendChild(document.createElement("span"));
+        this.#label.textContent = descriptor.label;
 
-        let list = document.createElement("div");
-        this.#buttons = [];
-        buttons.forEach(({ label, value }) => {
-            let button = document.createElement("button");
+        let list = this.#element.appendChild(document.createElement("div"));
+        this.#buttons = descriptor.buttons.map(({ label, value }) => {
+            let button = list.appendChild(document.createElement("button"));
             button.textContent = label;
             button.value = value;
             button.addEventListener("click", (event) => {
                 this.clickCallback?.(value, event);
             }, { passive: true });
-            list.appendChild(button);
-            this.#buttons.push(button);
+            return button;
         });
-        this.#element.appendChild(list);
+
+        this.clickCallback = descriptor.onClick;
+
+        if (descriptor.show ?? true) {
+            this.show();
+        } else {
+            this.hide();
+        }
     }
 
     onClick(callback: (value: string, event: PointerEvent) => void): this {
@@ -324,12 +438,26 @@ export class ButtonList {
     }
 }
 
+
+export interface NumberInputDescriptor {
+    name: string;
+    label: string;
+    labelIcon?: string;
+    value: number;
+    min?: number;
+    max?: number;
+
+    show?: boolean;
+
+    onChange?: (value: number, event: Event) => void;
+}
+
 export class NumberInput {
     #element: HTMLElement;
     #label: HTMLElement;
     #input: HTMLInputElement;
-    #min: number;
-    #max: number;
+    #min: number = -Infinity;
+    #max: number = Infinity;
 
     changeCallback?: (value: number, event: Event) => void;
 
@@ -340,43 +468,48 @@ export class NumberInput {
     get value(): number { return parseFloat(this.#input.value); }
     set value(value: number) { this.#input.value = value.toString(); }
 
-    constructor(name: string, label: string, icon: string | undefined = undefined, init: number = 0) {
-        this.#min = -Infinity;
-        this.#max = Infinity;
-
+    constructor(descriptor: NumberInputDescriptor) {
         this.#element = document.createElement("label");
-        this.#element.className = "apper-number-input";
+        this.#element.classList.add("apper-number-input");
         this.#element.addEventListener("change", (event) => {
             this.value = Math.min(this.#max, Math.max(this.#min, this.value));
             this.changeCallback?.(this.value, event);
         }, { passive: true });
 
-        if (icon) {
-            let iconElement = document.createElement("img");
-            iconElement.src = icon;
-            this.#element.appendChild(iconElement);
+        if (descriptor.labelIcon) {
+            let icon = this.#element.appendChild(document.createElement("img"));
+            icon.src = descriptor.labelIcon;
         }
 
-        this.#label = document.createElement("span");
-        this.#label.textContent = label;
-        this.#element.appendChild(this.#label);
+        this.#label = this.#element.appendChild(document.createElement("span"));
+        this.#label.textContent = descriptor.label;
 
-        this.#input = document.createElement("input");
+        this.#input = this.#element.appendChild(document.createElement("input"));
         this.#input.type = "number";
-        this.#input.name = name;
-        this.#input.value = init.toString();
-        this.#element.appendChild(this.#input);
+        this.#input.name = descriptor.name;
+        this.#input.value = descriptor.value.toString();
+
+        this.setMin(descriptor.min ?? this.#min);
+        this.setMax(descriptor.max ?? this.#max);
+
+        this.changeCallback = descriptor.onChange;
+
+        if (descriptor.show ?? true) {
+            this.show();
+        } else {
+            this.hide();
+        }
     }
 
     setMin(value: number): this {
         this.#min = value;
-        this.#input.min = value.toString();
+        this.#input.min = isFinite(value) ? value.toString() : "";
         return this;
     }
 
     setMax(value: number): this {
         this.#max = value;
-        this.#input.max = value.toString();
+        this.#input.max = isFinite(value) ? value.toString() : "";
         return this;
     }
 
@@ -396,6 +529,16 @@ export class NumberInput {
     }
 }
 
+
+export interface FileInputDescriptor {
+    label: string;
+    labelIcon?: string;
+
+    show?: boolean;
+
+    onChange?: (value: FileList | null, event: Event) => void;
+}
+
 export class FileInput {
     #element: HTMLElement;
     #label: HTMLElement;
@@ -409,22 +552,31 @@ export class FileInput {
     set label(text: string) { this.#label.textContent = text; }
     get files(): FileList | null { return this.#files; }
 
-    constructor(label: string) {
+    constructor(descriptor: FileInputDescriptor) {
         this.#element = document.createElement("label");
-        this.#element.className = "apper-file-input";
+        this.#element.classList.add("apper-file-input");
         this.#element.addEventListener("change", (event) => {
             this.#files = this.#input.files;
             this.changeCallback?.(this.#files, event);
             this.#input.files = null;
         }, { passive: true });
 
-        this.#label = document.createElement("span");
-        this.#label.innerHTML = label;
-        this.#element.appendChild(this.#label);
+        this.#label = this.#element.appendChild(document.createElement("span"));
+        // FIXME: get rid of this nonsense
+        this.#label.innerHTML = descriptor.labelIcon
+            ? `<img src="${descriptor.labelIcon}"> ${descriptor.label}`
+            : descriptor.label;
 
-        this.#input = document.createElement("input");
+        this.#input = this.#element.appendChild(document.createElement("input"));
         this.#input.type = "file";
-        this.#element.appendChild(this.#input);
+
+        this.changeCallback = descriptor.onChange;
+
+        if (descriptor.show ?? true) {
+            this.show();
+        } else {
+            this.hide();
+        }
     }
 
     onChange(callback: (value: FileList | null, event: Event) => void): this {
@@ -443,6 +595,15 @@ export class FileInput {
     }
 }
 
+
+export interface CanvasImageDescriptor {
+    label: string;
+    width?: number;
+    height?: number;
+
+    show?: boolean;
+}
+
 export class CanvasImage {
     #element: HTMLElement;
     #label: HTMLElement;
@@ -455,22 +616,32 @@ export class CanvasImage {
     get canvas(): HTMLCanvasElement { return this.#canvas; }
     get ctx(): CanvasRenderingContext2D { return this.#ctx; }
 
-    constructor(label: string) {
+    constructor(descriptor: CanvasImageDescriptor) {
         this.#element = document.createElement("div");
-        this.#element.className = "apper-canvas-image";
+        this.#element.classList.add("apper-canvas-image");
 
-        this.#label = document.createElement("span");
-        this.#label.textContent = label;
-        this.#element.appendChild(this.#label);
+        this.#label = this.#element.appendChild(document.createElement("span"));
+        this.#label.textContent = descriptor.label;
 
-        this.#canvas = document.createElement("canvas");
-        this.#element.appendChild(this.#canvas);
+        this.#canvas = this.#element.appendChild(document.createElement("canvas"));
+        if (typeof descriptor.width === "number") {
+            this.#canvas.width = descriptor.width;
+        }
+        if (typeof descriptor.height === "number") {
+            this.#canvas.height = descriptor.height;
+        }
 
         let ctx = this.#canvas.getContext("2d");
         if (!ctx) {
             throw new Error("2d rendering context not supported.");
         }
         this.#ctx = ctx;
+
+        if (descriptor.show ?? true) {
+            this.show();
+        } else {
+            this.hide();
+        }
     }
 
     resize(width: number, height: number): this {

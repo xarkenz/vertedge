@@ -31,7 +31,7 @@ import icon_width from "./assets/icons/width.svg";
 import { GraphicalEditor, Modal, Panel, Shortcut, Tool, type ApperDragEvent, type ApperKeyEvent, type ApperWheelEvent } from "@/apper";
 import { Edge, getVertexShapeByID, graphSchema, Vertex, VertexShape, type EdgeDescriptor } from "./graph";
 import { Color, getEdgeColorIcon, getVertexFillColorIcon as getVertexColorIcon, getVertexOutlineColorIcon, linesIntersect, nearestOnLineSegment, nearestOnQuadraticCurve, quadraticCurve, quadraticCurveVertexX, quadraticCurveVertexY } from "./util";
-import { Button, ButtonList, CanvasImage, Checkbox, FileInput, HSpread, NumberInput, Paragraph, TextEditor } from "@/apper/widget";
+import { Button, ButtonList, CanvasImage, Checkbox, FileInput, HSpread, NumberInput, Paragraph, Separator, TextEditor } from "@/apper/widget";
 import { BoxRegion, getResizeCursor } from "@/apper/util";
 import { Rect, Vector2, Viewport, type Vector2Like } from "@/apper/math";
 import { SVGGraphDrawingContext } from "./svg";
@@ -136,7 +136,7 @@ export class Vertedge {
     style_edgeDash: Checkbox;
 
     gridPanel: Panel;
-    grid_enableAxes: Checkbox;
+    grid_showAxes: Checkbox;
     grid_enableGrid: Checkbox;
     grid_gridStepX: NumberInput;
     grid_gridStepY: NumberInput;
@@ -165,265 +165,369 @@ export class Vertedge {
     helpModal: Modal;
 
     constructor(element: HTMLElement) {
-        this.app = new GraphicalEditor(element)
-            .onRedraw(this.redraw.bind(this))
-            .onHoverMove(this.handleHoverMove.bind(this))
-            .onDragStart(this.handleDragStart.bind(this))
-            .onDragMove(this.handleDragMove.bind(this))
-            .onDragFinish(this.handleDragFinish.bind(this))
-            .onDragCancel(this.handleDragCancel.bind(this))
-            .onWheel(this.handleScroll.bind(this))
-            .onKeyDown(this.handleKeyDown.bind(this))
-            .setDefaultTitle("Untitled Graph");
+        this.app = new GraphicalEditor(element, {
+            defaultTitle: "Untitled Graph",
+            toolbar: {
+                layout: [
+                    { tool: Tools.SELECT, makeDefault: true },
+                    { tool: Tools.MOVE },
+                    { tool: Tools.DRAW },
+                    { tool: Tools.ERASE },
+                    { tool: Tools.STYLE },
+                    { tool: Tools.GRID },
+                    { type: "spacer" },
+                    { tool: Tools.CAPTURE },
+                    { tool: Tools.LOAD },
+                    { tool: Tools.SAVE },
+                    { tool: Tools.DATA },
+                    { tool: Tools.SETTINGS },
+                    { tool: Tools.HELP },
+                ],
+            },
+            onRedraw: this.redraw.bind(this),
+            onHoverMove: this.handleHoverMove.bind(this),
+            onDragStart: this.handleDragStart.bind(this),
+            onDragMove: this.handleDragMove.bind(this),
+            onDragFinish: this.handleDragFinish.bind(this),
+            onDragCancel: this.handleDragCancel.bind(this),
+            onWheel: this.handleWheel.bind(this),
+            onKeyDown: this.handleKeyDown.bind(this),
+        });
 
-        this.app.addToolbar()
-            .addTool(Tools.SELECT, true)
-            .addTool(Tools.MOVE)
-            .addTool(Tools.DRAW)
-            .addTool(Tools.ERASE)
-            .addTool(Tools.STYLE)
-            .addTool(Tools.GRID)
-            .addSpacer()
-            .addTool(Tools.CAPTURE)
-            .addTool(Tools.LOAD)
-            .addTool(Tools.SAVE)
-            .addTool(Tools.DATA)
-            .addTool(Tools.SETTINGS)
-            .addTool(Tools.HELP);
+        const applyToSelectedVertices = (apply: (vertex: Vertex) => void) => {
+            this.selection.forEach(element => {
+                if (element instanceof Vertex) {
+                    apply(element);
+                }
+            });
+            this.app.redraw();
+        };
+        const applyToSelectedEdges = (apply: (edge: Edge) => void) => {
+            this.selection.forEach(element => {
+                if (element instanceof Edge) {
+                    apply(element);
+                }
+            });
+            this.app.redraw();
+        };
 
-        this.stylePanel = this.app.addPanel("Element Style")
-            .addSeparator()
-            .add(this.style_vertexColor = new HSpread("vertedge-vertex-color", "Vertex color:", colorOptions.map(color => getVertexColorIcon(color)), icon_color)
-                .onChange(value => {
-                    let color = colorOptions[value];
-                    if (!color) return;
-                    this.selection.forEach(element => {
-                        if (element instanceof Vertex) {
-                            element.fill = color;
-                        }
-                    });
-                    this.app.redraw();
-                }))
-            .add(this.style_vertexOutlineColor = new HSpread("vertedge-vertex-outline-color", "Vertex outline color:", colorOptions.map(color => getVertexOutlineColorIcon(color)), icon_stroke)
-                .onChange(value => {
-                    let color = colorOptions[value];
-                    if (!color) return;
-                    this.selection.forEach(element => {
-                        if (element instanceof Vertex) {
-                            element.stroke = color;
-                        }
-                    });
-                    this.app.redraw();
-                }))
-            .add(this.style_vertexShape = new HSpread("vertedge-vertex-shape", "Vertex shape:", shapeOptions, icon_shape)
-                .onChange(value => {
-                    let shape = getVertexShapeByID(value);
-                    if (!shape) return;
-                    this.selection.forEach(element => {
-                        if (element instanceof Vertex) {
-                            element.shape = shape;
-                        }
-                    });
-                    this.app.redraw();
-                }))
-            .add(this.style_vertexRadius = new NumberInput("vertedge-vertex-radius", "Vertex radius:", icon_radius).setMin(0)
-                .onChange(value => {
-                    this.selection.forEach(element => {
-                        if (element instanceof Vertex) {
-                            element.r = value;
-                        }
-                    });
-                    this.app.redraw();
-                }))
-            .add(this.style_vertexOutlineWidth = new NumberInput("vertedge-vertex-outline-width", "Vertex outline thickness:", icon_lineWidth).setMin(0)
-                .onChange(value => {
-                    this.selection.forEach(element => {
-                        if (element instanceof Vertex) {
-                            element.lineWidth = value;
-                        }
-                    });
-                    this.app.redraw();
-                }))
-            .add(this.style_vertexOutlineDash = new Checkbox("vertedge-vertex-outline-dash", "Dashed vertex outline")
-                .onChange(value => {
-                    let lineDash = value ? config.defaults.vertex.outlineDashArray : [];
-                    this.selection.forEach(element => {
-                        if (element instanceof Vertex) {
-                            element.lineDash = lineDash;
-                        }
-                    });
-                    this.app.redraw();
-                }))
-            .addSeparator()
-            .add(this.style_edgeColor = new HSpread("vertedge-edge-color", "Edge color:", colorOptions.map(color => getEdgeColorIcon(color)), icon_stroke)
-                .onChange(value => {
-                    let color = colorOptions[value];
-                    if (!color) return;
-                    this.selection.forEach(element => {
-                        if (element instanceof Edge) {
-                            element.stroke = color;
-                        }
-                    });
-                    this.app.redraw();
-                }))
-            .add(this.style_edgeWidth = new NumberInput("vertedge-edge-width", "Edge thickness:", icon_lineWidth).setMin(0)
-                .onChange(value => {
-                    this.selection.forEach(element => {
-                        if (element instanceof Edge) {
-                            element.lineWidth = value;
-                        }
-                    });
-                    this.app.redraw();
-                }))
-            .add(this.style_edgeDash = new Checkbox("vertedge-edge-dash", "Dashed edge")
-                .onChange(value => {
-                    let lineDash = value ? config.defaults.edge.dashArray : [];
-                    this.selection.forEach(element => {
-                        if (element instanceof Edge) {
-                            element.lineDash = lineDash;
-                        }
-                    });
-                    this.app.redraw();
-                }))
-            .add(this.style_edgeDirected = new Checkbox("vertedge-edge-directed", "Directed edge")
-                .onChange(value => {
-                    this.selection.forEach(element => {
-                        if (element instanceof Edge) {
-                            element.directed = value;
-                        }
-                    });
-                    this.app.redraw();
-                }))
-            .add(this.style_reverseEdge = new Button("Reverse Edge Direction")
-                .onClick(() => {
-                    this.selection.forEach(element => {
-                        if (element instanceof Edge) {
-                            element.reverse();
-                        }
-                    });
-                    this.app.redraw();
-                }))
-            .add(this.style_edgeArrowAngle = new NumberInput("vertedge-edge-arrow-angle", "Arrow angle (degrees):").setMin(0).setMax(90)
-                .onChange(value => {
-                    this.selection.forEach(element => {
-                        if (element instanceof Edge) {
-                            element.arrowAngle = value;
-                        }
-                    });
-                    this.app.redraw();
-                }))
-            .add(this.style_edgeArrowLength = new NumberInput("vertedge-edge-arrow-length", "Arrow length:").setMin(0)
-                .onChange(value => {
-                    this.selection.forEach(element => {
-                        if (element instanceof Edge) {
-                            element.arrowLength = value;
-                        }
-                    });
-                    this.app.redraw();
-                }));
+        this.stylePanel = this.app.addPanel({
+            title: "Element Style",
+            layout: [
+                this.style_vertexColor = new HSpread({
+                    name: "vertedge-vertex-color",
+                    label: "Vertex color:",
+                    labelIcon: icon_color,
+                    optionIcons: colorOptions.map(getVertexColorIcon),
+                    onChange: (value) => {
+                        let color = colorOptions[value];
+                        if (!color) return;
+                        applyToSelectedVertices(vertex => vertex.fill = color);
+                    },
+                }),
+                this.style_vertexOutlineColor = new HSpread({
+                    name: "vertedge-vertex-outline-color",
+                    label: "Vertex outline color:",
+                    labelIcon: icon_stroke,
+                    optionIcons: colorOptions.map(getVertexOutlineColorIcon),
+                    onChange: (value) => {
+                        let color = colorOptions[value];
+                        if (!color) return;
+                        applyToSelectedVertices(vertex => vertex.stroke = color);
+                    },
+                }),
+                this.style_vertexShape = new HSpread({
+                    name: "vertedge-vertex-shape",
+                    label: "Vertex shape:",
+                    labelIcon: icon_shape,
+                    optionIcons: shapeOptions,
+                    onChange: (value) => {
+                        let shape = getVertexShapeByID(value);
+                        if (!shape) return;
+                        applyToSelectedVertices(vertex => vertex.shape = shape);
+                    },
+                }),
+                this.style_vertexRadius = new NumberInput({
+                    name: "vertedge-vertex-radius",
+                    label: "Vertex radius:",
+                    labelIcon: icon_radius,
+                    value: config.defaults.vertex.radius,
+                    min: 0,
+                    onChange: (value) => {
+                        applyToSelectedVertices(vertex => vertex.r = value);
+                    },
+                }),
+                this.style_vertexOutlineWidth = new NumberInput({
+                    name: "vertedge-vertex-outline-width",
+                    label: "Vertex outline thickness:",
+                    labelIcon: icon_lineWidth,
+                    value: config.defaults.vertex.outlineWidth,
+                    min: 0,
+                    onChange: (value) => {
+                        applyToSelectedVertices(vertex => vertex.lineWidth = value);
+                    },
+                }),
+                this.style_vertexOutlineDash = new Checkbox({
+                    name: "vertedge-vertex-outline-dash",
+                    label: "Dashed vertex outline",
+                    checked: false,
+                    onChange: (value) => {
+                        let lineDash = value ? config.defaults.vertex.outlineDashArray : [];
+                        applyToSelectedVertices(vertex => vertex.lineDash = lineDash);
+                    },
+                }),
+                new Separator(),
+                this.style_edgeColor = new HSpread({
+                    name: "vertedge-edge-color",
+                    label: "Edge color:",
+                    labelIcon: icon_stroke,
+                    optionIcons: colorOptions.map(getEdgeColorIcon),
+                    onChange: (value) => {
+                        let color = colorOptions[value];
+                        if (!color) return;
+                        applyToSelectedEdges(edge => edge.stroke = color);
+                    },
+                }),
+                this.style_edgeWidth = new NumberInput({
+                    name: "vertedge-edge-width",
+                    label: "Edge thickness:",
+                    labelIcon: icon_lineWidth,
+                    value: config.defaults.edge.width,
+                    min: 0,
+                    onChange: (value) => {
+                        applyToSelectedEdges(edge => edge.lineWidth = value);
+                    },
+                }),
+                this.style_edgeDash = new Checkbox({
+                    name: "vertedge-edge-dash",
+                    label: "Dashed edge",
+                    checked: false,
+                    onChange: (value) => {
+                        let lineDash = value ? config.defaults.edge.dashArray : [];
+                        applyToSelectedEdges(edge => edge.lineDash = lineDash);
+                    },
+                }),
+                this.style_edgeDirected = new Checkbox({
+                    name: "vertedge-edge-directed",
+                    label: "Directed edge",
+                    checked: false,
+                    onChange: (value) => {
+                        applyToSelectedEdges(edge => edge.directed = value);
+                    },
+                }),
+                this.style_reverseEdge = new Button({
+                    label: "Reverse Edge Direction",
+                    onClick: () => {
+                        applyToSelectedEdges(edge => edge.reverse());
+                    },
+                }),
+                this.style_edgeArrowAngle = new NumberInput({
+                    name: "vertedge-edge-arrow-angle",
+                    label: "Arrow angle (degrees):",
+                    value: config.defaults.edge.arrowAngle,
+                    min: 0,
+                    max: 90,
+                    onChange: (value) => {
+                        applyToSelectedEdges(edge => edge.arrowAngle = value);
+                    },
+                }),
+                this.style_edgeArrowLength = new NumberInput({
+                    name: "vertedge-edge-arrow-length",
+                    label: "Arrow length:",
+                    value: config.defaults.edge.arrowLength,
+                    min: 0,
+                    onChange: (value) => {
+                        applyToSelectedEdges(edge => edge.arrowLength = value);
+                    },
+                }),
+            ],
+        });
 
-        this.gridPanel = this.app.addPanel("Grid Settings")
-            .addSeparator()
-            .add(this.grid_enableAxes = new Checkbox("vertedge-show-axes", "Show axes")
-                .onChange(() => this.app.redraw()))
-            .add(this.grid_enableGrid = new Checkbox("vertedge-enable-grid", "Enable grid")
-                .onChange(() => this.app.redraw()))
-            .add(this.grid_gridStepX = new NumberInput("vertedge-grid-step-x", "Horizontal spacing:", icon_width, 50).setMin(1)
-                .onChange(() => this.app.redraw()))
-            .add(this.grid_gridStepY = new NumberInput("vertedge-grid-step-y", "Vertical spacing:", icon_height, 50).setMin(1)
-                .onChange(() => this.app.redraw()));
+        this.gridPanel = this.app.addPanel({
+            title: "Grid Settings",
+            layout: [
+                this.grid_showAxes = new Checkbox({
+                    name: "vertedge-show-axes",
+                    label: "Show axes",
+                    checked: false,
+                    onChange: () => this.app.redraw(),
+                }),
+                this.grid_enableGrid = new Checkbox({
+                    name: "vertedge-enable-grid",
+                    label: "Enable grid",
+                    checked: false,
+                    onChange: () => this.app.redraw(),
+                }),
+                this.grid_gridStepX = new NumberInput({
+                    name: "vertedge-grid-step-x",
+                    label: "Horizontal spacing:",
+                    labelIcon: icon_width,
+                    value: config.defaults.grid.stepX,
+                    min: 1,
+                    onChange: () => this.app.redraw(),
+                }),
+                this.grid_gridStepY = new NumberInput({
+                    name: "vertedge-grid-step-y",
+                    label: "Vertical spacing:",
+                    labelIcon: icon_height,
+                    value: config.defaults.grid.stepY,
+                    min: 1,
+                    onChange: () => this.app.redraw(),
+                }),
+            ],
+        });
 
-        this.capturePanel = this.app.addPanel("Capture Image")
-            .addSeparator()
-            .add(this.capture_prompt = new Paragraph("To capture a graph image, try adding some elements to the graph."))
-            .add(this.capture_instructions = new Paragraph("Resize the box to crop the resulting image. To move the view, drag from outside the box.").hide())
-            .add(this.capture_selectionOnly = new Checkbox("vertedge-capture-selection-only", "Capture selection only").hide()
-                .onChange(() => this.app.redraw()))
-            .add(this.capture_fitGraph = new Button("Fit Entire Graph").hide()
-                .onClick(() => {
-                    this.captureArea = this.getBoundingBox(this.allElements());
-                    this.app.redraw();
-                }))
-            .addSeparator()
-            .add(this.capture_emptyPreview = new Paragraph("An image preview will appear here."))
-            .add(this.capture_preview = new CanvasImage("Preview:").hide())
-            .add(this.capture_downloadPNG = new Button(`<img src="${icon_download}"> Download as PNG (bitmap image)`).hide())
-            .add(this.capture_downloadSVG = new Button(`<img src="${icon_download}"> Download as SVG (vector image)`).hide());
+        this.capturePanel = this.app.addPanel({
+            title: "Capture Image",
+            layout: [
+                this.capture_prompt = new Paragraph("To capture a graph image, try adding some elements to the graph."),
+                this.capture_instructions = new Paragraph("Resize the box to crop the resulting image. To move the view, drag from outside the box.").hide(),
+                this.capture_selectionOnly = new Checkbox({
+                    name: "vertedge-capture-selection-only",
+                    label: "Capture selection only",
+                    checked: false,
+                    show: false,
+                    onChange: () => this.app.redraw(),
+                }),
+                this.capture_fitGraph = new Button({
+                    label: "Fit Entire Graph",
+                    show: false,
+                    onClick: () => {
+                        this.captureArea = this.getBoundingBox(this.allElements());
+                        this.app.redraw();
+                    },
+                }),
+                new Separator(),
+                this.capture_emptyPreview = new Paragraph("An image preview will appear here."),
+                this.capture_preview = new CanvasImage({
+                    label: "Preview:",
+                    show: false,
+                }),
+                this.capture_downloadPNG = new Button({
+                    label: "Download as PNG (bitmap image)",
+                    labelIcon: icon_download,
+                    show: false,
+                }),
+                this.capture_downloadSVG = new Button({
+                    label: "Download as SVG (vector image)",
+                    labelIcon: icon_download,
+                    show: false,
+                }),
+            ],
+        });
 
-        this.saveModal = this.app.addModal("Save Graph")
-            .addSeparator()
-            .add(new Paragraph("Save the state of your graph to a file on your device:"))
-            .add(this.save_download = new Button(`<img src="${icon_download}"> Download JSON`))
+        this.saveModal = this.app.addModal({
+            title: "Save Graph",
+            layout: [
+                new Paragraph("Save the state of your graph to a file on your device:"),
+                this.save_download = new Button({
+                    label: "Download JSON",
+                    labelIcon: icon_download,
+                }),
+            ],
+        });
 
-        this.loadModal = this.app.addModal("Load a Graph")
-            .addSeparator()
-            .add(new Paragraph("Import an existing graph from your device by clicking the button below:"))
-            .add(new FileInput(`<img src="${icon_upload}"> Upload JSON`)
-                .onChange(files => {
-                    this.app.redraw();
-                    if (files && files[0]) {
-                        this.loadFromFile(files[0]);
-                    }
-                    this.app.tool = this.app.toolbar && this.app.toolbar.defaultTool;
-                }))
-            .add(new ButtonList("Example Graphs:", exampleGraphs.map(({ url, title }) => ({ label: title, value: url })))
-                .onClick(url => {
-                    this.app.redraw();
-                    this.loadFromURL(url);
-                    this.app.tool = this.app.toolbar && this.app.toolbar.defaultTool;
-                }));
+        this.loadModal = this.app.addModal({
+            title: "Load a Graph",
+            layout: [
+                new Paragraph("Import an existing graph from your device by clicking the button below:"),
+                new FileInput({
+                    label: "Upload JSON",
+                    labelIcon: icon_upload,
+                    onChange: (files) => {
+                        this.app.redraw();
+                        if (files && files[0]) {
+                            this.loadFromFile(files[0]);
+                        }
+                        this.app.tool = this.app.toolbar.defaultTool;
+                    },
+                }),
+                new ButtonList({
+                    label: "Example Graphs:",
+                    buttons: exampleGraphs.map(({ url, title }) => ({
+                        label: title,
+                        value: url,
+                    })),
+                    onClick: (url) => {
+                        this.app.redraw();
+                        this.loadFromURL(url);
+                        this.app.tool = this.app.toolbar.defaultTool;
+                    },
+                }),
+            ],
+        });
 
-        this.dataPanel = this.app.addPanel("Raw Graph Data")
-            .addSeparator()
-            .add(this.data_editor = new TextEditor("vertedge-data-editor", "Raw JSON data...")
-                .onChange(text => {
-                    if (!text) {
-                        this.loadFromData({});
-                    } else {
-                        try {
-                            this.loadFromData(JSON.parse(text));
-                            this.data_editor.valid = true;
-                        } catch (err) {
-                            if (!(err instanceof SyntaxError)) {
-                                console.error(err);
+        this.dataPanel = this.app.addPanel({
+            title: "Raw Graph Data",
+            layout: [
+                this.data_editor = new TextEditor({
+                    name: "vertedge-data-editor",
+                    placeholder: "Raw JSON data...",
+                    onChange: (text) => {
+                        if (!text) {
+                            this.loadFromData({});
+                        }
+                        else {
+                            try {
+                                this.loadFromData(JSON.parse(text));
+                                this.data_editor.valid = true;
                             }
-                            this.data_editor.valid = false;
+                            catch (err) {
+                                if (!(err instanceof SyntaxError)) {
+                                    console.error(err);
+                                }
+                                this.data_editor.valid = false;
+                            }
                         }
-                    }
-                    this.app.redraw();
-                }));
+                        this.app.redraw();
+                    },
+                }),
+            ],
+        });
 
-        this.settingsModal = this.app.addModal("Vertedge Settings")
-            .addSeparator()
-            .add(this.settings_useHiDPI = new Checkbox("vertedge-use-hi-dpi", "Use increased picture quality for HiDPI displays", true)
-                .onChange(value => this.app.scale = value ? window.devicePixelRatio : 1));
+        this.settingsModal = this.app.addModal({
+            title: "Vertedge Settings",
+            layout: [
+                this.settings_useHiDPI = new Checkbox({
+                    name: "vertedge-use-hi-dpi",
+                    label: "Use increased picture quality for HiDPI displays",
+                    checked: true,
+                    onChange: (value) => {
+                        this.app.scale = value ? window.devicePixelRatio : 1;
+                    },
+                }),
+            ],
+        });
 
-        this.helpModal = this.app.addModal("Vertedge Help")
-            .addSeparator()
-            .add(new Paragraph("Hi! I built this in my spare time a while back, so I hope you'll understand that this is still a bit rough around the <i>edges</i> (pun intended)."))
-            .add(new Paragraph("If you still need help beyond this page, you can email me at <a href='mailto:seanedwardsclarke@gmail.com' target='_blank' rel='noopener noreferrer'>seanedwardsclarke@gmail.com</a>."))
-            .add(new Paragraph("Found a bug or issue? You can report it on <a href='https://github.com/xarkenz/vertedge/issues' target='_blank' rel='noopener noreferrer'>the GitHub page</a> or in an email to the address above. Thanks for your help!"))
-            .addSeparator()
-            .add(new Paragraph(`<img class="vertedge-help-tool-icon" src="${icon_select}"><b>Select</b> - <kbd>V</kbd><br>This is the default tool. Click on vertices and edges to select them, and drag them to move them around. If you drag an edge, it will become a curve which you can adjust to your needs. To select multiple elements at once, drag from empty space to select a region or hold <kbd>Shift</kbd> when clicking on elements.`))
-            .add(new Paragraph(`<img class="vertedge-help-tool-icon" src="${icon_move}"><b>Move</b> - <kbd>M</kbd><br>This tool allows you to move the entire view by dragging. This can be especially helpful if you find yourself running out of room on the screen.`))
-            .add(new Paragraph(`<img class="vertedge-help-tool-icon" src="${icon_draw}"><b>Draw</b> - <kbd>D</kbd><br>This tool allows you to create new edges and vertices by clicking and dragging. You can split edges by clicking on them. While drawing an edge, holding <kbd>Ctrl</kbd>/<kbd>⌘Cmd</kbd> creates a loop which connects a vertex to itself.`))
-            .add(new Paragraph(`<img class="vertedge-help-tool-icon" src="${icon_erase}"><b>Erase</b> - <kbd>X</kbd><br>Use this tool to remove vertices and edges from the graph. You can also use <kbd>Delete</kbd> or <kbd>Backspace</kbd> to remove the current selection in any mode. If a vertex is removed, all connecting edges are removed.`))
-            .add(new Paragraph(`<img class="vertedge-help-tool-icon" src="${icon_style}"><b>Style</b> - <kbd>S</kbd><br>This tool allows you to modify the appearance of selected elements through a menu.`))
-            .add(new Paragraph(`<img class="vertedge-help-tool-icon" src="${icon_grid}"><b>Grid</b> - <kbd>G</kbd><br>This menu allows you to enable/disable and modify settings for a grid if you want to make your graph more orderly.`))
-            .add(new Paragraph(`<img class="vertedge-help-tool-icon" src="${icon_capture}"><b>Capture</b><br>This tool allows you to download a PNG image of a region of your graph with a transparent background for convenience. If any graph elements are currently selected and the "Capture selection only" option is used, unselected elements will not be included in the capture. The resolution of a capture is currently fixed at 1 unit = 1 pixel, but this may change in the future.`))
-            .add(new Paragraph(`<img class="vertedge-help-tool-icon" src="${icon_load}"><b>Load</b> - <kbd>Ctrl</kbd>/<kbd>⌘Cmd</kbd> <kbd>O</kbd><br>This menu allows you to load a graph either from a file on your device or from the list of examples.`))
-            .add(new Paragraph(`<img class="vertedge-help-tool-icon" src="${icon_save}"><b>Save</b> - <kbd>Ctrl</kbd>/<kbd>⌘Cmd</kbd> <kbd>S</kbd><br>This menu allows you to save the current graph to a file on your device. Unfortunately, cloud saving is not supported. Maybe someday.`))
-            .add(new Paragraph(`<img class="vertedge-help-tool-icon" src="${icon_data}"><b>View Data</b><br>This menu contains the raw JSON data for the graph. You can mess around with it if you like, and the graph will update dynamically. Usually, you won't need to use this.`))
-            .add(new Paragraph(`<img class="vertedge-help-tool-icon" src="${icon_settings}"><b>Settings</b><br>This menu contains settings for the Vertedge application as a whole. At the moment, these settings are not saved; this functionality will (hopefully) be added in the future.`))
-            .add(new Paragraph(`<img class="vertedge-help-tool-icon" src="${icon_help}"><b>Help</b> - <kbd>H</kbd><br>You are here. Congratulations!`))
-            .addSeparator()
-            .add(new Paragraph(`<b>Zoom In</b> - <kbd>+</kbd><br>Zoom in to the graph by a fixed amount.`))
-            .add(new Paragraph(`<b>Zoom Out</b> - <kbd>-</kbd><br>Zoom out of the graph by a fixed amount.`))
-            .add(new Paragraph(`<b>Zoom Default</b> - <kbd>0</kbd><br>Zoom to the default zoom level.`))
-            .add(new Paragraph(`<b>Center View</b> - <kbd>.</kbd><br>Move the view to the center of the graph.`))
-            .add(new Paragraph(`<b>Select All</b> - <kbd>Ctrl</kbd>/<kbd>⌘Cmd</kbd> <kbd>A</kbd><br>Select all elements in the graph.`))
-            .add(new Paragraph(`<b>Deselect All</b> - <kbd>Ctrl</kbd>/<kbd>⌘Cmd</kbd> <kbd>Shift</kbd> <kbd>A</kbd> or <kbd>Esc</kbd><br>Deselect all currently selected graph elements.`))
-            .add(new Paragraph(`<b>Erase Selected</b> - <kbd>Delete</kbd> or <kbd>Backspace</kbd><br>Remove all currently selected elements from the graph. If a vertex is removed, all connecting edges are removed.`));
+        this.helpModal = this.app.addModal({
+            title: "Vertedge Help",
+            layout: [
+                new Paragraph("Hi! I built this in my spare time a while back, so I hope you'll understand that this is still a bit rough around the <i>edges</i> (pun intended)."),
+                new Paragraph("If you still need help beyond this page, you can email me at <a href='mailto:seanedwardsclarke@gmail.com' target='_blank' rel='noopener noreferrer'>seanedwardsclarke@gmail.com</a>."),
+                new Paragraph("Found a bug or issue? You can report it on <a href='https://github.com/xarkenz/vertedge/issues' target='_blank' rel='noopener noreferrer'>the GitHub page</a> or in an email to the address above. Thanks for your help!"),
+                new Separator(),
+                new Paragraph(`<img class="vertedge-help-tool-icon" src="${icon_select}"><b>Select</b> - <kbd>V</kbd><br>This is the default tool. Click on vertices and edges to select them, and drag them to move them around. If you drag an edge, it will become a curve which you can adjust to your needs. To select multiple elements at once, drag from empty space to select a region or hold <kbd>Shift</kbd> when clicking on elements.`),
+                new Paragraph(`<img class="vertedge-help-tool-icon" src="${icon_move}"><b>Move</b> - <kbd>M</kbd><br>This tool allows you to move the entire view by dragging. This can be especially helpful if you find yourself running out of room on the screen.`),
+                new Paragraph(`<img class="vertedge-help-tool-icon" src="${icon_draw}"><b>Draw</b> - <kbd>D</kbd><br>This tool allows you to create new edges and vertices by clicking and dragging. You can split edges by clicking on them. While drawing an edge, holding <kbd>Ctrl</kbd>/<kbd>⌘Cmd</kbd> creates a loop which connects a vertex to itself.`),
+                new Paragraph(`<img class="vertedge-help-tool-icon" src="${icon_erase}"><b>Erase</b> - <kbd>X</kbd><br>Use this tool to remove vertices and edges from the graph. You can also use <kbd>Delete</kbd> or <kbd>Backspace</kbd> to remove the current selection in any mode. If a vertex is removed, all connecting edges are removed.`),
+                new Paragraph(`<img class="vertedge-help-tool-icon" src="${icon_style}"><b>Style</b> - <kbd>S</kbd><br>This tool allows you to modify the appearance of selected elements through a menu.`),
+                new Paragraph(`<img class="vertedge-help-tool-icon" src="${icon_grid}"><b>Grid</b> - <kbd>G</kbd><br>This menu allows you to enable/disable and modify settings for a grid if you want to make your graph more orderly.`),
+                new Paragraph(`<img class="vertedge-help-tool-icon" src="${icon_capture}"><b>Capture</b><br>This tool allows you to download a PNG image of a region of your graph with a transparent background for convenience. If any graph elements are currently selected and the "Capture selection only" option is used, unselected elements will not be included in the capture. The resolution of a capture is currently fixed at 1 unit = 1 pixel, but this may change in the future.`),
+                new Paragraph(`<img class="vertedge-help-tool-icon" src="${icon_load}"><b>Load</b> - <kbd>Ctrl</kbd>/<kbd>⌘Cmd</kbd> <kbd>O</kbd><br>This menu allows you to load a graph either from a file on your device or from the list of examples.`),
+                new Paragraph(`<img class="vertedge-help-tool-icon" src="${icon_save}"><b>Save</b> - <kbd>Ctrl</kbd>/<kbd>⌘Cmd</kbd> <kbd>S</kbd><br>This menu allows you to save the current graph to a file on your device. Unfortunately, cloud saving is not supported. Maybe someday.`),
+                new Paragraph(`<img class="vertedge-help-tool-icon" src="${icon_data}"><b>View Data</b><br>This menu contains the raw JSON data for the graph. You can mess around with it if you like, and the graph will update dynamically. Usually, you won't need to use this.`),
+                new Paragraph(`<img class="vertedge-help-tool-icon" src="${icon_settings}"><b>Settings</b><br>This menu contains settings for the Vertedge application as a whole. At the moment, these settings are not saved; this functionality will (hopefully) be added in the future.`),
+                new Paragraph(`<img class="vertedge-help-tool-icon" src="${icon_help}"><b>Help</b> - <kbd>H</kbd><br>You are here. Congratulations!`),
+                new Separator(),
+                new Paragraph(`<b>Zoom In</b> - <kbd>+</kbd><br>Zoom in to the graph by a fixed amount.`),
+                new Paragraph(`<b>Zoom Out</b> - <kbd>-</kbd><br>Zoom out of the graph by a fixed amount.`),
+                new Paragraph(`<b>Zoom Default</b> - <kbd>0</kbd><br>Zoom to the default zoom level.`),
+                new Paragraph(`<b>Center View</b> - <kbd>.</kbd><br>Move the view to the center of the graph.`),
+                new Paragraph(`<b>Select All</b> - <kbd>Ctrl</kbd>/<kbd>⌘Cmd</kbd> <kbd>A</kbd><br>Select all elements in the graph.`),
+                new Paragraph(`<b>Deselect All</b> - <kbd>Ctrl</kbd>/<kbd>⌘Cmd</kbd> <kbd>Shift</kbd> <kbd>A</kbd> or <kbd>Esc</kbd><br>Deselect all currently selected graph elements.`),
+                new Paragraph(`<b>Erase Selected</b> - <kbd>Delete</kbd> or <kbd>Backspace</kbd><br>Remove all currently selected elements from the graph. If a vertex is removed, all connecting edges are removed.`),
+            ],
+        });
 
         this.app.redraw();
 
@@ -706,7 +810,7 @@ export class Vertedge {
         this.app.ctx.lineJoin = "round";
 
         // Draw grid and/or axes
-        let axesVisible = this.grid_enableAxes.checked;
+        let axesVisible = this.grid_showAxes.checked;
         let gridEnabled = this.grid_enableGrid.checked;
         if (gridEnabled || axesVisible) {
             let xStep = this.grid_gridStepX.value;
@@ -1292,7 +1396,7 @@ export class Vertedge {
         return true;
     }
 
-    handleScroll(event: ApperWheelEvent): boolean {
+    handleWheel(event: ApperWheelEvent): boolean {
         if (event.dy === 0) {
             return false;
         }
@@ -1650,7 +1754,7 @@ export class Vertedge {
         this.app.view.cy = graph.view?.y ?? 0;
         this.app.view.zoom = graph.view?.zoom ?? 1;
 
-        this.grid_enableAxes.checked = !!graph.settings?.enableAxes;
+        this.grid_showAxes.checked = !!graph.settings?.enableAxes;
         this.grid_enableGrid.checked = !!graph.settings?.enableGrid;
         this.grid_gridStepX.value = graph.settings?.gridStepX ?? config.defaults.grid.stepX;
         this.grid_gridStepY.value = graph.settings?.gridStepY ?? config.defaults.grid.stepY;
@@ -1709,7 +1813,7 @@ export class Vertedge {
                 zoom: this.app.view.zoom === 1 ? undefined : this.app.view.zoom,
             },
             settings: {
-                enableAxes: this.grid_enableAxes.checked || undefined,
+                enableAxes: this.grid_showAxes.checked || undefined,
                 enableGrid: this.grid_enableGrid.checked || undefined,
                 gridStepX: this.grid_gridStepX.value === config.defaults.grid.stepX ? undefined : this.grid_gridStepX.value,
                 gridStepY: this.grid_gridStepY.value === config.defaults.grid.stepY ? undefined : this.grid_gridStepY.value,

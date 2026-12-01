@@ -8,18 +8,20 @@ import icon_toolbarToggler from "./assets/icons/toolbar-toggler.svg";
 import { Vector2, Viewport, type Vector2Like } from "./math";
 import { beforeUnloadHandler, getTextMetrics } from "./util";
 
+
 export const config = {
     defaultMessageSeconds: 10,
     scrollZoomMultiplier: 0.0005,
     minPinchDistance: 4,
 };
 
+
 export interface ApperWidget {
     readonly element: HTMLElement;
 }
 
 export interface ApperApplication extends ApperWidget {
-    toolbar: Toolbar | null;
+    toolbar: Toolbar;
     redraw(): void;
     focusCanvas(): void;
 }
@@ -99,24 +101,41 @@ const viewGesture = (pointer1: PointerState, pointer2: PointerState, view: Viewp
     startDistance: Math.max(config.minPinchDistance, Vector2.distance(pointer1, pointer2)) * view.zoom,
 });
 
+
+export interface GraphicalEditorDescriptor {
+    defaultTitle: string;
+    toolbar: ToolbarDescriptor;
+
+    onRedraw?: () => void;
+    onResize?: (event: ApperResizeEvent) => void;
+    onHoverMove?: () => boolean;
+    onDragStart?: (event: ApperDragEvent) => boolean;
+    onDragMove?: (event: ApperDragEvent) => boolean;
+    onDragFinish?: (event: ApperDragEvent) => boolean;
+    onDragCancel?: (event: ApperDragEvent) => boolean;
+    onWheel?: (event: ApperWheelEvent) => boolean;
+    onKeyDown?: (event: ApperKeyEvent) => boolean;
+    onKeyUp?: (event: ApperKeyEvent) => boolean;
+}
+
 export class GraphicalEditor {
     #element: HTMLElement;
     #canvas: HTMLCanvasElement;
     #ctx: CanvasRenderingContext2D;
-    #title: HTMLInputElement;
-    #defaultTitle: string;
     #view: Viewport = new Viewport();
+    #title: HTMLInputElement;
+    #defaultTitle: string = "";
     #activePointers: Map<number, PointerState> = new Map();
     #currentGesture: Gesture = noneGesture();
     #hoverPos: Vector2 | null = null;
-    #toolbar: Toolbar | null = null;
+    #altKey: boolean = false;
+    #ctrlKey: boolean = false;
+    #shiftKey: boolean = false;
+    #toolbar: Toolbar;
     #panels: Panel[] = [];
     #modals: Modal[] = [];
     #message: HTMLElement | null = null;
     #messageTimeout: number | null = null;
-    #altKey: boolean = false;
-    #ctrlKey: boolean = false;
-    #shiftKey: boolean = false;
     #hasUnsavedChanges: boolean = false;
 
     redrawCallback?: () => void;
@@ -130,21 +149,19 @@ export class GraphicalEditor {
     keyDownCallback?: (event: ApperKeyEvent) => boolean;
     keyUpCallback?: (event: ApperKeyEvent) => boolean;
 
-    constructor(element: HTMLElement) {
+    constructor(element: HTMLElement, descriptor: GraphicalEditorDescriptor) {
         this.#element = element;
         this.#element.classList.add("apper");
 
-        this.#canvas = document.createElement("canvas");
+        this.#canvas = this.#element.appendChild(document.createElement("canvas"));
         this.#canvas.tabIndex = -1; // Allows the canvas to have focus
         this.#canvas.width = 0;
         this.#canvas.height = 0;
-        this.#element.appendChild(this.#canvas);
 
-        this.#title = document.createElement("input");
-        this.#title.className = "apper-title";
+        this.#title = this.#element.appendChild(document.createElement("input"));
+        this.#title.classList.add("apper-title");
         this.#title.type = "text";
-        this.#defaultTitle = "";
-        this.#title.value = "";
+        this.#title.value = this.#defaultTitle = descriptor.defaultTitle;
         this.#title.spellcheck = false;
         this.#title.autocomplete = "off";
         this.#title.addEventListener("input", () => {
@@ -159,7 +176,6 @@ export class GraphicalEditor {
                 this.focusCanvas();
             }
         }, { passive: true });
-        this.#element.appendChild(this.#title);
         this.#updateTitleWidth();
 
         let ctx = this.#canvas.getContext("2d");
@@ -182,8 +198,21 @@ export class GraphicalEditor {
         document.addEventListener("keyup", this.#handleKeyUp.bind(this), { capture: true, passive: true });
         document.fonts.addEventListener("loadingdone", this.#updateTitleWidth.bind(this), { passive: true });
 
+        this.#toolbar = new Toolbar(this, descriptor.toolbar);
+
         this.#view.scale = window.devicePixelRatio;
         this.#handleResize();
+
+        this.redrawCallback = descriptor.onRedraw;
+        this.resizeCallback = descriptor.onResize;
+        this.hoverMoveCallback = descriptor.onHoverMove;
+        this.dragStartCallback = descriptor.onDragStart;
+        this.dragMoveCallback = descriptor.onDragMove;
+        this.dragFinishCallback = descriptor.onDragFinish;
+        this.dragCancelCallback = descriptor.onDragCancel;
+        this.wheelCallback = descriptor.onWheel;
+        this.keyDownCallback = descriptor.onKeyDown;
+        this.keyUpCallback = descriptor.onKeyUp;
     }
 
     get element(): HTMLElement {
@@ -244,21 +273,19 @@ export class GraphicalEditor {
         return this.#hoverPos && this.#hoverPos.copy();
     }
 
-    get toolbar(): Toolbar | null {
+    get toolbar(): Toolbar {
         return this.#toolbar;
     }
 
     get tool(): Tool | null {
-        return this.#toolbar && this.#toolbar.tool;
+        return this.#toolbar.tool;
     }
 
     set tool(tool: Tool | null) {
-        if (this.#toolbar) {
-            if (this.#toolbar.tool != tool) {
-                this.invalidateDrag();
-            }
-            this.#toolbar.tool = tool;
+        if (this.#toolbar.tool != tool) {
+            this.invalidateDrag();
         }
+        this.#toolbar.tool = tool;
     }
 
     get altKey(): boolean {
@@ -336,18 +363,13 @@ export class GraphicalEditor {
         return this;
     }
 
-    addToolbar(): Toolbar {
-        this.#toolbar ||= new Toolbar(this);
-        return this.#toolbar;
-    }
-
-    addPanel(title: string = ""): Panel {
-        let panel = new Panel(this, title);
+    addPanel(descriptor: PanelDescriptor): Panel {
+        let panel = new Panel(this, descriptor);
         return this.#panels[panel.id] = panel;
     }
 
-    addModal(title: string = ""): Modal {
-        let modal = new Modal(this, title);
+    addModal(descriptor: ModalDescriptor): Modal {
+        let modal = new Modal(this, descriptor);
         return this.#modals[modal.id] = modal;
     }
 
@@ -373,7 +395,7 @@ export class GraphicalEditor {
     showMessage(text: string, seconds: number | undefined = undefined, error: boolean = false): void {
         this.hideMessage();
         this.#message = document.createElement("div");
-        this.#message.className = "apper-message apper-shown";
+        this.#message.classList.add("apper-message", "apper-shown");
         if (error) {
             this.#message.classList.add("apper-error");
         }
@@ -727,6 +749,18 @@ export class Tool {
 }
 
 
+export type ToolbarItemDescriptor = {
+    tool: Tool,
+    makeDefault?: boolean,
+} | {
+    type: "spacer",
+};
+
+export interface ToolbarDescriptor {
+    show?: boolean;
+    layout: ToolbarItemDescriptor[];
+}
+
 export class Toolbar {
     #app: ApperApplication;
     #element: HTMLElement;
@@ -739,25 +773,31 @@ export class Toolbar {
     get element(): HTMLElement { return this.#element; }
     get tools(): number[] { return this.#tools; }
 
-    constructor(app: ApperApplication, shown: boolean = true) {
+    constructor(app: ApperApplication, descriptor: ToolbarDescriptor) {
         this.#app = app;
 
-        this.#element = document.createElement("div");
-        this.#element.className = "apper-toolbar";
-        this.#app.element.appendChild(this.#element);
-        if (shown) {
+        this.#element = this.#app.element.appendChild(document.createElement("div"));
+        this.#element.classList.add("apper-toolbar");
+        if (descriptor.show ?? true) {
             this.#element.classList.add("apper-shown");
         }
 
-        let toggler = document.createElement("button");
-        toggler.className = "apper-toolbar-toggler";
+        let toggler = this.#app.element.appendChild(document.createElement("button"));
+        toggler.classList.add("apper-toolbar-toggler");
         toggler.ariaLabel = "Show/Hide Toolbar";
         toggler.addEventListener("click", this.toggleVisibility.bind(this));
-        let togglerImg = document.createElement("img");
+        let togglerImg = toggler.appendChild(document.createElement("img"));
         togglerImg.src = icon_toolbarToggler;
         togglerImg.draggable = false;
-        toggler.appendChild(togglerImg);
-        this.#app.element.appendChild(toggler);
+
+        descriptor.layout.forEach(item => {
+            if ("tool" in item) {
+                this.addTool(item.tool, item.makeDefault);
+            }
+            else if (item.type === "spacer") {
+                this.addSpacer();
+            }
+        });
     }
 
     get tool(): Tool | null {
@@ -801,56 +841,55 @@ export class Toolbar {
         return this;
     }
 
-    addTool(tool: Tool, setDefault: boolean = false): this {
+    addTool(tool: Tool, makeDefault: boolean = false): this {
         this.#tools.push(tool.id);
-        if (setDefault) {
+        if (makeDefault) {
             this.#tool = this.#defaultTool = tool.id;
         }
 
-        let button = document.createElement("button");
-        button.className = "apper-toolbutton";
+        let button = this.#element.appendChild(document.createElement("button"));
+        this.#buttons[tool.id] = button;
+        button.classList.add("apper-toolbutton");
         button.ariaLabel = tool.displayName;
         if (this.#tool === tool.id) {
             button.classList.add("apper-button-selected");
         }
         button.addEventListener("click", () => {
             this.#tool = this.#tool === tool.id ? this.#defaultTool : tool.id;
-            button.blur();
             this.#app.focusCanvas();
             this.#update();
         }, { passive: true });
-        this.#element.appendChild(button);
-        this.#buttons[tool.id] = button;
 
-        let icon = document.createElement("img");
+        let icon = button.appendChild(document.createElement("img"));
         icon.src = tool.icon;
         icon.draggable = false;
-        button.appendChild(icon);
 
-        let tip = document.createElement("div");
-        tip.className = "apper-toolbutton-tip";
+        let tip = button.appendChild(document.createElement("div"));
+        tip.classList.add("apper-toolbutton-tip");
         tip.role = "tooltip";
         button.ariaDescribedByElements = [tip];
         tip.textContent = tool.displayName;
-        button.appendChild(tip);
 
         if (tool.shortcut) {
-            let hint = document.createElement("span");
-            hint.textContent = tool.shortcut.toString().toLowerCase();
-            tip.appendChild(hint);
+            let shortcut = tip.appendChild(document.createElement("span"));
+            shortcut.textContent = tool.shortcut.toString().toLowerCase();
         }
 
         return this;
     }
 
     addSpacer(): this {
-        let spacer = document.createElement("div");
-        spacer.className = "apper-toolbar-spacer";
-        this.#element.appendChild(spacer);
+        let spacer = this.#element.appendChild(document.createElement("div"));
+        spacer.classList.add("apper-toolbar-spacer");
         return this;
     }
 }
 
+export interface PanelDescriptor {
+    show?: boolean;
+    title: string;
+    layout: ApperWidget[];
+}
 
 var nextPanelID: number = 0;
 
@@ -867,27 +906,34 @@ export class Panel {
     get title(): string { return this.#title.textContent; }
     set title(text: string) { this.#title.textContent = text; }
 
-    constructor(app: ApperApplication, title: string = "") {
+    constructor(app: ApperApplication, descriptor: PanelDescriptor) {
         this.#id = nextPanelID++;
         this.#app = app;
 
-        this.#frame = document.createElement("div");
-        this.#frame.className = "apper-panel";
-        this.#frame.style.visibility = "hidden";
+        this.#frame = this.#app.element.appendChild(document.createElement("div"));
+        this.#frame.classList.add("apper-panel");
+        if (descriptor.show ?? false) {
+            this.#frame.style.visibility = "visible";
+            this.#frame.classList.add("apper-shown");
+        }
+        else {
+            this.#frame.style.visibility = "hidden";
+        }
         this.#frame.addEventListener("transitionend", () => {
             if (!this.#frame.classList.contains("apper-shown")) {
                 this.#frame.style.visibility = "hidden";
             }
         }, { passive: true });
-        this.#app.element.appendChild(this.#frame);
 
-        this.#title = document.createElement("span");
-        this.#title.className = "apper-panel-title";
-        this.#title.textContent = title;
-        this.#frame.appendChild(this.#title);
+        this.#title = this.#frame.appendChild(document.createElement("span"));
+        this.#title.classList.add("apper-panel-title");
+        this.#title.textContent = descriptor.title;
 
-        this.#element = document.createElement("div");
-        this.#frame.appendChild(this.#element);
+        this.#element = this.#frame.appendChild(document.createElement("div"));
+
+        this.addSeparator(); // TODO: just incorporate into CSS
+
+        descriptor.layout.forEach(widget => this.add(widget));
     }
 
     show(): this {
@@ -907,13 +953,17 @@ export class Panel {
     }
 
     addSeparator(): this {
-        let separator = document.createElement("span");
-        separator.className = "apper-separator";
-        this.#element.appendChild(separator);
+        let separator = this.#element.appendChild(document.createElement("span"));
+        separator.classList.add("apper-separator");
         return this;
     }
 }
 
+export interface ModalDescriptor {
+    show?: boolean;
+    title: string;
+    layout: ApperWidget[];
+}
 
 var nextModalID: number = 0;
 
@@ -930,40 +980,44 @@ export class Modal {
     get title(): string { return this.#title.textContent; }
     set title(text: string) { this.#title.textContent = text; }
 
-    constructor(app: ApperApplication, title: string = "") {
+    constructor(app: ApperApplication, descriptor: ModalDescriptor) {
         this.#id = nextModalID++;
         this.#app = app;
 
-        this.#frame = document.createElement("div");
-        this.#frame.className = "apper-modal";
-        this.#frame.style.visibility = "hidden";
+        this.#frame = this.#app.element.appendChild(document.createElement("div"));
+        this.#frame.classList.add("apper-modal");
+        if (descriptor.show ?? false) {
+            this.#frame.style.visibility = "visible";
+            this.#frame.classList.add("apper-shown");
+        }
+        else {
+            this.#frame.style.visibility = "hidden";
+        }
         this.#frame.addEventListener("transitionend", () => {
             if (!this.#frame.classList.contains("apper-shown")) {
                 this.#frame.style.visibility = "hidden";
             }
         }, { passive: true });
-        this.#app.element.appendChild(this.#frame);
 
-        this.#title = document.createElement("span");
-        this.#title.className = "apper-modal-title";
-        this.#title.textContent = title;
-        this.#frame.appendChild(this.#title);
+        this.#title = this.#frame.appendChild(document.createElement("span"));
+        this.#title.classList.add("apper-modal-title");
+        this.#title.textContent = descriptor.title;
 
-        let closeButton = document.createElement("img");
-        closeButton.className = "apper-close-button";
+        let closeButton = this.#frame.appendChild(document.createElement("img"));
+        closeButton.classList.add("apper-close-button");
         closeButton.src = icon_closeButton;
         closeButton.draggable = false;
         closeButton.addEventListener("click", () => {
             this.hide();
-            let toolbar = this.app.toolbar;
-            if (toolbar) {
-                toolbar.tool = toolbar.defaultTool;
-            }
+            // TODO: no
+            this.#app.toolbar.tool = this.#app.toolbar.defaultTool;
         });
-        this.#frame.appendChild(closeButton);
 
-        this.#element = document.createElement("div");
-        this.#frame.appendChild(this.#element);
+        this.#element = this.#frame.appendChild(document.createElement("div"));
+
+        this.addSeparator(); // TODO: just incorporate into CSS
+
+        descriptor.layout.forEach(widget => this.add(widget));
     }
 
     show(): this {
@@ -983,9 +1037,8 @@ export class Modal {
     }
 
     addSeparator(): this {
-        let separator = document.createElement("span");
+        let separator = this.#element.appendChild(document.createElement("span"));
         separator.className = "apper-separator";
-        this.#element.appendChild(separator);
         return this;
     }
 }
