@@ -122,10 +122,10 @@
     justify-content: flex-start;
     gap: 8px;
     background: #444c;
+    backdrop-filter: blur(4px);
     transition: transform 0.5s;
     animation: 0.5s apper-enter-from-left;
     user-select: none;
-    -webkit-user-drag: none;
 
     &.apper-shown {
         transform: translateX(0px);
@@ -169,7 +169,6 @@
     transition: background-color 0.25s;
     animation: 0.5s apper-fade-in;
     user-select: none;
-    -webkit-user-drag: none;
 
     img {
         transform: rotate(0deg);
@@ -238,6 +237,7 @@
     box-sizing: border-box;
     border-radius: 10px 0 0 10px;
     background: #444c;
+    backdrop-filter: blur(4px);
     opacity: 0;
     color: #ccc;
     font-size: 14px;
@@ -283,6 +283,7 @@
     box-sizing: border-box;
     border-radius: 16px;
     background: #444c;
+    backdrop-filter: blur(4px);
     opacity: 0;
     color: #ccc;
     font-size: 14px;
@@ -307,7 +308,6 @@
         cursor: pointer;
         transition: opacity 0.25s;
         user-select: none;
-        -webkit-user-drag: none;
 
         &:hover {
             opacity: 1;
@@ -390,7 +390,6 @@
     cursor: pointer;
     transition: background-color 0.25s;
     user-select: none;
-    -webkit-user-select: none;
 
     &:hover {
         background: #ccc3;
@@ -428,9 +427,6 @@
         cursor: pointer;
         transition: background-color 0.25s;
         user-select: none;
-        -webkit-user-select: none;
-        -moz-user-select: none;
-        -ms-user-select: none;
 
         img {
             opacity: 0;
@@ -593,7 +589,6 @@
             cursor: pointer;
             transition: background-color 0.25s;
             user-select: none;
-            -webkit-user-select: none;
 
             &:first-child {
                 border-radius: 8px 8px 0 0;
